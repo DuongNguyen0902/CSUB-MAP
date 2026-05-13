@@ -8,6 +8,8 @@ import {
   Alert,
   ActivityIndicator,
   Modal,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
 import { MaterialCommunityIcons } from "@expo/vector-icons"
@@ -47,6 +49,11 @@ export function AuthPage() {
   const [sendingResetCode, setSendingResetCode] = useState(false)
   const [resettingPassword, setResettingPassword] = useState(false)
   const [resetCooldown, setResetCooldown] = useState(0)
+
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [showNewPassword, setShowNewPassword] = useState(false)
+  const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false)
 
   const title = useMemo(() => {
     return mode === "login" ? "Welcome back" : "Create your account"
@@ -96,6 +103,8 @@ export function AuthPage() {
     setEmail("")
     setPassword("")
     setConfirmPassword("")
+    setShowPassword(false)
+    setShowConfirmPassword(false)
   }
 
   const resetForgotPasswordFields = () => {
@@ -103,6 +112,8 @@ export function AuthPage() {
     setNewPassword("")
     setConfirmNewPassword("")
     setResetCooldown(0)
+    setShowNewPassword(false)
+    setShowConfirmNewPassword(false)
   }
 
   const openForgotPasswordModal = () => {
@@ -111,6 +122,8 @@ export function AuthPage() {
     setNewPassword("")
     setConfirmNewPassword("")
     setResetCooldown(0)
+    setShowNewPassword(false)
+    setShowConfirmNewPassword(false)
     setForgotModalVisible(true)
   }
 
@@ -306,6 +319,7 @@ export function AuthPage() {
       Alert.alert("Password updated", "Your password has been reset. Please log in.")
       setEmail(normalizedEmail)
       setPassword("")
+      setShowPassword(false)
       closeForgotPasswordModal()
       setMode("login")
     } catch (error: any) {
@@ -397,662 +411,831 @@ export function AuthPage() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-    <ScrollView
-      style={{ flex: 1 }}
-      contentContainerStyle={styles.scrollContent}
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      showsVerticalScrollIndicator={false}
-    >
-        <View style={styles.topRow}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-            activeOpacity={0.85}
-          >
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#111827" />
-          </TouchableOpacity>
-
-          <View style={styles.brandPill}>
-            <Text style={styles.brandPillText}>RAMP</Text>
-          </View>
-        </View>
-
-        <View style={styles.hero}>
-          <View style={styles.heroIconWrap}>
-            <Text style={styles.heroIconText}>R</Text>
-          </View>
-
-          <Text style={styles.heroTitle}>CSUB</Text>
-          <Text style={styles.heroSubtitle}>{title}</Text>
-          <Text style={styles.heroDescription}>{subtitle}</Text>
-        </View>
-
-        <View style={styles.segmentWrap}>
-          <TouchableOpacity
-            style={[styles.segmentBtn, mode === "login" && styles.segmentBtnActive]}
-            onPress={() => setMode("login")}
-            activeOpacity={0.9}
-          >
-            <Text
-              style={[styles.segmentBtnText, mode === "login" && styles.segmentBtnTextActive]}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.topRow}>
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => navigation.goBack()}
+              activeOpacity={0.85}
             >
-              Log In
-            </Text>
-          </TouchableOpacity>
+              <MaterialCommunityIcons name="arrow-left" size={22} color="#111827" />
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.segmentBtn, mode === "signup" && styles.segmentBtnActive]}
-            onPress={() => setMode("signup")}
-            activeOpacity={0.9}
-          >
-            <Text
-              style={[styles.segmentBtnText, mode === "signup" && styles.segmentBtnTextActive]}
-            >
-              Sign Up
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.card}>
-          {mode === "signup" && (
-            <View style={styles.row}>
-              <View style={[styles.inputGroup, styles.halfInput]}>
-                <Text style={styles.label}>First Name</Text>
-                <TextInput
-                  style={styles.input}
-                  value={firstName}
-                  onChangeText={setFirstName}
-                  placeholder="Nguyen"
-                  placeholderTextColor="#9CA3AF"
-                  autoCapitalize="words"
-                />
-              </View>
-
-              <View style={[styles.inputGroup, styles.halfInput]}>
-                <Text style={styles.label}>Last Name</Text>
-                <TextInput
-                  style={styles.input}
-                  value={lastName}
-                  onChangeText={setLastName}
-                  placeholder="Long"
-                  placeholderTextColor="#9CA3AF"
-                  autoCapitalize="words"
-                />
-              </View>
+            <View style={styles.brandPill}>
+              <Text style={styles.brandPillText}>RAMP</Text>
             </View>
-          )}
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={styles.input}
-              value={email}
-              onChangeText={setEmail}
-              placeholder="yourname@csub.edu"
-              placeholderTextColor="#9CA3AF"
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="email-address"
-            />
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Password</Text>
-            <TextInput
-              style={styles.input}
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Enter password"
-              placeholderTextColor="#9CA3AF"
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
+          <View style={styles.hero}>
+            <View style={styles.heroIconWrap}>
+              <Text style={styles.heroIconText}>R</Text>
+            </View>
+
+            <Text style={styles.heroTitle}>CSUB</Text>
+            <Text style={styles.heroSubtitle}>{title}</Text>
+            <Text style={styles.heroDescription}>{subtitle}</Text>
           </View>
 
-          {mode === "signup" && (
+          <View style={styles.segmentWrap}>
+            <TouchableOpacity
+              style={[styles.segmentBtn, mode === "login" && styles.segmentBtnActive]}
+              onPress={() => setMode("login")}
+              activeOpacity={0.9}
+            >
+              <Text
+                style={[styles.segmentBtnText, mode === "login" && styles.segmentBtnTextActive]}
+              >
+                Log In
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.segmentBtn, mode === "signup" && styles.segmentBtnActive]}
+              onPress={() => setMode("signup")}
+              activeOpacity={0.9}
+            >
+              <Text
+                style={[styles.segmentBtnText, mode === "signup" && styles.segmentBtnTextActive]}
+              >
+                Sign Up
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.card}>
+            {mode === "signup" && (
+              <View style={styles.row}>
+                <View style={[styles.inputGroup, styles.halfInput]}>
+                  <Text style={styles.label}>First Name</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={firstName}
+                    onChangeText={setFirstName}
+                    placeholder="Nguyen"
+                    placeholderTextColor="#9CA3AF"
+                    autoCapitalize="words"
+                    returnKeyType="next"
+                    textContentType="givenName"
+                    autoComplete="name-given"
+                  />
+                </View>
+
+                <View style={[styles.inputGroup, styles.halfInput]}>
+                  <Text style={styles.label}>Last Name</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={lastName}
+                    onChangeText={setLastName}
+                    placeholder="Long"
+                    placeholderTextColor="#9CA3AF"
+                    autoCapitalize="words"
+                    returnKeyType="next"
+                    textContentType="familyName"
+                    autoComplete="name-family"
+                  />
+                </View>
+              </View>
+            )}
+
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Confirm Password</Text>
+              <Text style={styles.label}>Email</Text>
               <TextInput
                 style={styles.input}
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                placeholder="Re-enter password"
-                placeholderTextColor="#9CA3AF"
-                secureTextEntry
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            </View>
-          )}
-
-          {mode === "login" ? (
-            <TouchableOpacity
-              activeOpacity={0.8}
-              style={styles.helperRow}
-              onPress={openForgotPasswordModal}
-            >
-              <Text style={styles.helperText}>Forgot password?</Text>
-            </TouchableOpacity>
-          ) : (
-            <View style={styles.helperBlock}>
-              <Text style={styles.helperNote}>
-                Use your CSUB email to create an account.
-              </Text>
-            </View>
-          )}
-
-          <TouchableOpacity
-            style={[styles.submitBtn, submitting && { opacity: 0.7 }]}
-            onPress={onPressSubmit}
-            activeOpacity={0.9}
-            disabled={submitting}
-          >
-            {submitting ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.submitBtnText}>
-                {mode === "login" ? "Log In" : "Create Account"}
-              </Text>
-            )}
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.bottomTextWrap}>
-          <Text style={styles.bottomText}>
-            {mode === "login" ? "Don't have an account?" : "Already have an account?"}
-          </Text>
-
-          <TouchableOpacity
-            onPress={() => setMode(mode === "login" ? "signup" : "login")}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.bottomLink}>
-              {mode === "login" ? " Sign Up" : " Log In"}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-
-      <Modal
-        visible={otpModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => {
-          setOtpModalVisible(false)
-          setOtpCode("")
-          setResendCooldown(0)
-        }}
-      >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: "rgba(17, 24, 39, 0.45)",
-            justifyContent: "center",
-            paddingHorizontal: 22,
-          }}
-        >
-          <View
-            style={{
-              backgroundColor: "#FFFFFF",
-              borderRadius: 24,
-              paddingHorizontal: 20,
-              paddingTop: 22,
-              paddingBottom: 18,
-            }}
-          >
-            <View
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: 16,
-                backgroundColor: "#EEF2FF",
-                alignItems: "center",
-                justifyContent: "center",
-                alignSelf: "center",
-                marginBottom: 14,
-              }}
-            >
-              <MaterialCommunityIcons
-                name="email-check-outline"
-                size={28}
-                color="#4F46E5"
-              />
-            </View>
-
-            <Text
-              style={{
-                fontSize: 20,
-                fontWeight: "800",
-                color: "#111827",
-                textAlign: "center",
-              }}
-            >
-              Verify your email
-            </Text>
-
-            <Text
-              style={{
-                marginTop: 8,
-                fontSize: 14,
-                lineHeight: 21,
-                color: "#6B7280",
-                textAlign: "center",
-              }}
-            >
-              Enter the 6-digit code sent to:
-            </Text>
-
-            <Text
-              style={{
-                marginTop: 6,
-                fontSize: 14,
-                fontWeight: "700",
-                color: "#111827",
-                textAlign: "center",
-              }}
-            >
-              {pendingEmail}
-            </Text>
-
-            <View style={{ marginTop: 18 }}>
-              <Text
-                style={{
-                  fontSize: 13,
-                  fontWeight: "700",
-                  color: "#374151",
-                  marginBottom: 8,
-                }}
-              >
-                Verification Code
-              </Text>
-
-              <TextInput
-                style={{
-                  borderWidth: 1,
-                  borderColor: "#D1D5DB",
-                  borderRadius: 16,
-                  paddingHorizontal: 16,
-                  paddingVertical: 14,
-                  fontSize: 18,
-                  fontWeight: "700",
-                  color: "#111827",
-                  textAlign: "center",
-                  letterSpacing: 6,
-                }}
-                value={otpCode}
-                onChangeText={(text) => setOtpCode(text.replace(/[^0-9]/g, "").slice(0, 6))}
-                placeholder="000000"
-                placeholderTextColor="#9CA3AF"
-                keyboardType="number-pad"
-                maxLength={6}
-                autoFocus
-              />
-            </View>
-
-            <TouchableOpacity
-              style={{
-                marginTop: 18,
-                backgroundColor: "#4F46E5",
-                borderRadius: 16,
-                paddingVertical: 15,
-                alignItems: "center",
-                opacity: verifyingOtp ? 0.7 : 1,
-              }}
-              onPress={handleVerifyOtp}
-              activeOpacity={0.9}
-              disabled={verifyingOtp}
-            >
-              {verifyingOtp ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text
-                  style={{
-                    color: "#FFFFFF",
-                    fontSize: 15,
-                    fontWeight: "800",
-                  }}
-                >
-                  Verify Code
-                </Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={{
-                marginTop: 12,
-                borderRadius: 16,
-                paddingVertical: 14,
-                alignItems: "center",
-                borderWidth: 1,
-                borderColor: "#E5E7EB",
-                opacity: resendingOtp || resendCooldown > 0 ? 0.7 : 1,
-              }}
-              onPress={handleResendOtp}
-              activeOpacity={0.9}
-              disabled={resendingOtp || resendCooldown > 0}
-            >
-              {resendingOtp ? (
-                <ActivityIndicator color="#4F46E5" />
-              ) : (
-                <Text
-                  style={{
-                    color: "#374151",
-                    fontSize: 14,
-                    fontWeight: "700",
-                  }}
-                >
-                  {resendCooldown > 0
-                    ? `Resend Code in ${resendCooldown}s`
-                    : "Resend Code"}
-                </Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={{
-                marginTop: 10,
-                alignItems: "center",
-                paddingVertical: 8,
-              }}
-              onPress={() => {
-                setOtpModalVisible(false)
-                setOtpCode("")
-                setResendCooldown(0)
-              }}
-              activeOpacity={0.8}
-            >
-              <Text
-                style={{
-                  color: "#6B7280",
-                  fontSize: 14,
-                  fontWeight: "600",
-                }}
-              >
-                Cancel
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
-      <Modal
-        visible={forgotModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={closeForgotPasswordModal}
-      >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: "rgba(17, 24, 39, 0.45)",
-            justifyContent: "center",
-            paddingHorizontal: 22,
-          }}
-        >
-          <View
-            style={{
-              backgroundColor: "#FFFFFF",
-              borderRadius: 24,
-              paddingHorizontal: 20,
-              paddingTop: 22,
-              paddingBottom: 18,
-            }}
-          >
-            <View
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: 16,
-                backgroundColor: "#EEF2FF",
-                alignItems: "center",
-                justifyContent: "center",
-                alignSelf: "center",
-                marginBottom: 14,
-              }}
-            >
-              <MaterialCommunityIcons
-                name="lock-reset"
-                size={28}
-                color="#4F46E5"
-              />
-            </View>
-
-            <Text
-              style={{
-                fontSize: 20,
-                fontWeight: "800",
-                color: "#111827",
-                textAlign: "center",
-              }}
-            >
-              Reset your password
-            </Text>
-
-            <Text
-              style={{
-                marginTop: 8,
-                fontSize: 14,
-                lineHeight: 21,
-                color: "#6B7280",
-                textAlign: "center",
-              }}
-            >
-              Enter your CSUB email, reset code, and your new password.
-            </Text>
-
-            <View style={{ marginTop: 18 }}>
-              <Text
-                style={{
-                  fontSize: 13,
-                  fontWeight: "700",
-                  color: "#374151",
-                  marginBottom: 8,
-                }}
-              >
-                Email
-              </Text>
-
-              <TextInput
-                style={{
-                  borderWidth: 1,
-                  borderColor: "#D1D5DB",
-                  borderRadius: 16,
-                  paddingHorizontal: 16,
-                  paddingVertical: 14,
-                  fontSize: 15,
-                  color: "#111827",
-                }}
-                value={resetEmail}
-                onChangeText={setResetEmail}
+                value={email}
+                onChangeText={setEmail}
                 placeholder="yourname@csub.edu"
                 placeholderTextColor="#9CA3AF"
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="email-address"
+                returnKeyType="next"
+                textContentType="emailAddress"
+                autoComplete="email"
               />
             </View>
 
-            <TouchableOpacity
-              style={{
-                marginTop: 14,
-                borderRadius: 16,
-                paddingVertical: 14,
-                alignItems: "center",
-                borderWidth: 1,
-                borderColor: "#E5E7EB",
-                opacity: sendingResetCode || resetCooldown > 0 ? 0.7 : 1,
-              }}
-              onPress={handleSendResetCode}
-              activeOpacity={0.9}
-              disabled={sendingResetCode || resetCooldown > 0}
-            >
-              {sendingResetCode ? (
-                <ActivityIndicator color="#4F46E5" />
-              ) : (
-                <Text
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Password</Text>
+              <View
+                style={{
+                  borderWidth: 1,
+                  borderColor: "#E5E7EB",
+                  borderRadius: 18,
+                  backgroundColor: "#FFFFFF",
+                  flexDirection: "row",
+                  alignItems: "center",
+                  paddingLeft: 16,
+                  paddingRight: 8,
+                }}
+              >
+                <TextInput
                   style={{
-                    color: "#374151",
-                    fontSize: 14,
-                    fontWeight: "700",
+                    flex: 1,
+                    paddingVertical: 15,
+                    fontSize: 15,
+                    color: "#111827",
+                  }}
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="Enter password"
+                  placeholderTextColor="#9CA3AF"
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType={mode === "login" ? "done" : "next"}
+                  textContentType="password"
+                  autoComplete="password"
+                />
+
+                <TouchableOpacity
+                  onPress={() => setShowPassword((v) => !v)}
+                  activeOpacity={0.8}
+                  style={{
+                    width: 40,
+                    height: 40,
+                    alignItems: "center",
+                    justifyContent: "center",
                   }}
                 >
-                  {resetCooldown > 0
-                    ? `Resend Code in ${resetCooldown}s`
-                    : "Send Reset Code"}
+                  <MaterialCommunityIcons
+                    name={showPassword ? "eye-off-outline" : "eye-outline"}
+                    size={22}
+                    color="#6B7280"
+                  />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {mode === "signup" && (
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Confirm Password</Text>
+                <View
+                  style={{
+                    borderWidth: 1,
+                    borderColor: "#E5E7EB",
+                    borderRadius: 18,
+                    backgroundColor: "#FFFFFF",
+                    flexDirection: "row",
+                    alignItems: "center",
+                    paddingLeft: 16,
+                    paddingRight: 8,
+                  }}
+                >
+                  <TextInput
+                    style={{
+                      flex: 1,
+                      paddingVertical: 15,
+                      fontSize: 15,
+                      color: "#111827",
+                    }}
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    placeholder="Re-enter password"
+                    placeholderTextColor="#9CA3AF"
+                    secureTextEntry={!showConfirmPassword}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="done"
+                    textContentType="password"
+                    autoComplete="password"
+                  />
+
+                  <TouchableOpacity
+                    onPress={() => setShowConfirmPassword((v) => !v)}
+                    activeOpacity={0.8}
+                    style={{
+                      width: 40,
+                      height: 40,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <MaterialCommunityIcons
+                      name={showConfirmPassword ? "eye-off-outline" : "eye-outline"}
+                      size={22}
+                      color="#6B7280"
+                    />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+
+            {mode === "login" ? (
+              <TouchableOpacity
+                activeOpacity={0.8}
+                style={styles.helperRow}
+                onPress={openForgotPasswordModal}
+              >
+                <Text style={styles.helperText}>Forgot password?</Text>
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.helperBlock}>
+                <Text style={styles.helperNote}>
+                  Use your CSUB email to create an account.
                 </Text>
-              )}
-            </TouchableOpacity>
-
-            <View style={{ marginTop: 18 }}>
-              <Text
-                style={{
-                  fontSize: 13,
-                  fontWeight: "700",
-                  color: "#374151",
-                  marginBottom: 8,
-                }}
-              >
-                Reset Code
-              </Text>
-
-              <TextInput
-                style={{
-                  borderWidth: 1,
-                  borderColor: "#D1D5DB",
-                  borderRadius: 16,
-                  paddingHorizontal: 16,
-                  paddingVertical: 14,
-                  fontSize: 18,
-                  fontWeight: "700",
-                  color: "#111827",
-                  textAlign: "center",
-                  letterSpacing: 6,
-                }}
-                value={resetCode}
-                onChangeText={(text) => setResetCode(text.replace(/[^0-9]/g, "").slice(0, 6))}
-                placeholder="000000"
-                placeholderTextColor="#9CA3AF"
-                keyboardType="number-pad"
-                maxLength={6}
-              />
-            </View>
-
-            <View style={{ marginTop: 14 }}>
-              <Text
-                style={{
-                  fontSize: 13,
-                  fontWeight: "700",
-                  color: "#374151",
-                  marginBottom: 8,
-                }}
-              >
-                New Password
-              </Text>
-
-              <TextInput
-                style={{
-                  borderWidth: 1,
-                  borderColor: "#D1D5DB",
-                  borderRadius: 16,
-                  paddingHorizontal: 16,
-                  paddingVertical: 14,
-                  fontSize: 15,
-                  color: "#111827",
-                }}
-                value={newPassword}
-                onChangeText={setNewPassword}
-                placeholder="Enter new password"
-                placeholderTextColor="#9CA3AF"
-                secureTextEntry
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            </View>
-
-            <View style={{ marginTop: 14 }}>
-              <Text
-                style={{
-                  fontSize: 13,
-                  fontWeight: "700",
-                  color: "#374151",
-                  marginBottom: 8,
-                }}
-              >
-                Confirm New Password
-              </Text>
-
-              <TextInput
-                style={{
-                  borderWidth: 1,
-                  borderColor: "#D1D5DB",
-                  borderRadius: 16,
-                  paddingHorizontal: 16,
-                  paddingVertical: 14,
-                  fontSize: 15,
-                  color: "#111827",
-                }}
-                value={confirmNewPassword}
-                onChangeText={setConfirmNewPassword}
-                placeholder="Re-enter new password"
-                placeholderTextColor="#9CA3AF"
-                secureTextEntry
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            </View>
+              </View>
+            )}
 
             <TouchableOpacity
-              style={{
-                marginTop: 18,
-                backgroundColor: "#4F46E5",
-                borderRadius: 16,
-                paddingVertical: 15,
-                alignItems: "center",
-                opacity: resettingPassword ? 0.7 : 1,
-              }}
-              onPress={handleResetPassword}
+              style={[styles.submitBtn, submitting && { opacity: 0.7 }]}
+              onPress={onPressSubmit}
               activeOpacity={0.9}
-              disabled={resettingPassword}
+              disabled={submitting}
             >
-              {resettingPassword ? (
+              {submitting ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text
-                  style={{
-                    color: "#FFFFFF",
-                    fontSize: 15,
-                    fontWeight: "800",
-                  }}
-                >
-                  Reset Password
+                <Text style={styles.submitBtnText}>
+                  {mode === "login" ? "Log In" : "Create Account"}
                 </Text>
               )}
             </TouchableOpacity>
+          </View>
+
+          <View style={styles.bottomTextWrap}>
+            <Text style={styles.bottomText}>
+              {mode === "login" ? "Don't have an account?" : "Already have an account?"}
+            </Text>
 
             <TouchableOpacity
-              style={{
-                marginTop: 10,
-                alignItems: "center",
-                paddingVertical: 8,
-              }}
-              onPress={closeForgotPasswordModal}
+              onPress={() => setMode(mode === "login" ? "signup" : "login")}
               activeOpacity={0.8}
             >
-              <Text
-                style={{
-                  color: "#6B7280",
-                  fontSize: 14,
-                  fontWeight: "600",
-                }}
-              >
-                Cancel
+              <Text style={styles.bottomLink}>
+                {mode === "login" ? " Sign Up" : " Log In"}
               </Text>
             </TouchableOpacity>
           </View>
-        </View>
-      </Modal>
+        </ScrollView>
+
+        <Modal
+          visible={otpModalVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => {
+            setOtpModalVisible(false)
+            setOtpCode("")
+            setResendCooldown(0)
+          }}
+        >
+          <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
+          >
+            <ScrollView
+              contentContainerStyle={{
+                flexGrow: 1,
+                backgroundColor: "rgba(17, 24, 39, 0.45)",
+                justifyContent: "center",
+                paddingHorizontal: 22,
+                paddingVertical: 24,
+              }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View
+                style={{
+                  backgroundColor: "#FFFFFF",
+                  borderRadius: 24,
+                  paddingHorizontal: 20,
+                  paddingTop: 22,
+                  paddingBottom: 18,
+                }}
+              >
+                <View
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: 16,
+                    backgroundColor: "#EEF2FF",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    alignSelf: "center",
+                    marginBottom: 14,
+                  }}
+                >
+                  <MaterialCommunityIcons
+                    name="email-check-outline"
+                    size={28}
+                    color="#4F46E5"
+                  />
+                </View>
+
+                <Text
+                  style={{
+                    fontSize: 20,
+                    fontWeight: "800",
+                    color: "#111827",
+                    textAlign: "center",
+                  }}
+                >
+                  Verify your email
+                </Text>
+
+                <Text
+                  style={{
+                    marginTop: 8,
+                    fontSize: 14,
+                    lineHeight: 21,
+                    color: "#6B7280",
+                    textAlign: "center",
+                  }}
+                >
+                  Enter the 6-digit code sent to:
+                </Text>
+
+                <Text
+                  style={{
+                    marginTop: 6,
+                    fontSize: 14,
+                    fontWeight: "700",
+                    color: "#111827",
+                    textAlign: "center",
+                  }}
+                >
+                  {pendingEmail}
+                </Text>
+
+                <View style={{ marginTop: 18 }}>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: "700",
+                      color: "#374151",
+                      marginBottom: 8,
+                    }}
+                  >
+                    Verification Code
+                  </Text>
+
+                  <TextInput
+                    style={{
+                      borderWidth: 1,
+                      borderColor: "#D1D5DB",
+                      borderRadius: 16,
+                      paddingHorizontal: 16,
+                      paddingVertical: 14,
+                      fontSize: 18,
+                      fontWeight: "700",
+                      color: "#111827",
+                      textAlign: "center",
+                      letterSpacing: 6,
+                    }}
+                    value={otpCode}
+                    onChangeText={(text) => setOtpCode(text.replace(/[^0-9]/g, "").slice(0, 6))}
+                    placeholder="000000"
+                    placeholderTextColor="#9CA3AF"
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    autoFocus
+                    returnKeyType="done"
+                  />
+                </View>
+
+                <TouchableOpacity
+                  style={{
+                    marginTop: 18,
+                    backgroundColor: "#4F46E5",
+                    borderRadius: 16,
+                    paddingVertical: 15,
+                    alignItems: "center",
+                    opacity: verifyingOtp ? 0.7 : 1,
+                  }}
+                  onPress={handleVerifyOtp}
+                  activeOpacity={0.9}
+                  disabled={verifyingOtp}
+                >
+                  {verifyingOtp ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text
+                      style={{
+                        color: "#FFFFFF",
+                        fontSize: 15,
+                        fontWeight: "800",
+                      }}
+                    >
+                      Verify Code
+                    </Text>
+                  )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={{
+                    marginTop: 12,
+                    borderRadius: 16,
+                    paddingVertical: 14,
+                    alignItems: "center",
+                    borderWidth: 1,
+                    borderColor: "#E5E7EB",
+                    opacity: resendingOtp || resendCooldown > 0 ? 0.7 : 1,
+                  }}
+                  onPress={handleResendOtp}
+                  activeOpacity={0.9}
+                  disabled={resendingOtp || resendCooldown > 0}
+                >
+                  {resendingOtp ? (
+                    <ActivityIndicator color="#4F46E5" />
+                  ) : (
+                    <Text
+                      style={{
+                        color: "#374151",
+                        fontSize: 14,
+                        fontWeight: "700",
+                      }}
+                    >
+                      {resendCooldown > 0
+                        ? `Resend Code in ${resendCooldown}s`
+                        : "Resend Code"}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={{
+                    marginTop: 10,
+                    alignItems: "center",
+                    paddingVertical: 8,
+                  }}
+                  onPress={() => {
+                    setOtpModalVisible(false)
+                    setOtpCode("")
+                    setResendCooldown(0)
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text
+                    style={{
+                      color: "#6B7280",
+                      fontSize: 14,
+                      fontWeight: "600",
+                    }}
+                  >
+                    Cancel
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </Modal>
+
+        <Modal
+          visible={forgotModalVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={closeForgotPasswordModal}
+        >
+          <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
+          >
+            <ScrollView
+              contentContainerStyle={{
+                flexGrow: 1,
+                backgroundColor: "rgba(17, 24, 39, 0.45)",
+                justifyContent: "center",
+                paddingHorizontal: 22,
+                paddingVertical: 24,
+              }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View
+                style={{
+                  backgroundColor: "#FFFFFF",
+                  borderRadius: 24,
+                  paddingHorizontal: 20,
+                  paddingTop: 22,
+                  paddingBottom: 18,
+                }}
+              >
+                <View
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: 16,
+                    backgroundColor: "#EEF2FF",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    alignSelf: "center",
+                    marginBottom: 14,
+                  }}
+                >
+                  <MaterialCommunityIcons
+                    name="lock-reset"
+                    size={28}
+                    color="#4F46E5"
+                  />
+                </View>
+
+                <Text
+                  style={{
+                    fontSize: 20,
+                    fontWeight: "800",
+                    color: "#111827",
+                    textAlign: "center",
+                  }}
+                >
+                  Reset your password
+                </Text>
+
+                <Text
+                  style={{
+                    marginTop: 8,
+                    fontSize: 14,
+                    lineHeight: 21,
+                    color: "#6B7280",
+                    textAlign: "center",
+                  }}
+                >
+                  Enter your CSUB email, reset code, and your new password.
+                </Text>
+
+                <View style={{ marginTop: 18 }}>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: "700",
+                      color: "#374151",
+                      marginBottom: 8,
+                    }}
+                  >
+                    Email
+                  </Text>
+
+                  <TextInput
+                    style={{
+                      borderWidth: 1,
+                      borderColor: "#D1D5DB",
+                      borderRadius: 16,
+                      paddingHorizontal: 16,
+                      paddingVertical: 14,
+                      fontSize: 15,
+                      color: "#111827",
+                    }}
+                    value={resetEmail}
+                    onChangeText={setResetEmail}
+                    placeholder="yourname@csub.edu"
+                    placeholderTextColor="#9CA3AF"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="email-address"
+                    textContentType="emailAddress"
+                    autoComplete="email"
+                    returnKeyType="next"
+                  />
+                </View>
+
+                <TouchableOpacity
+                  style={{
+                    marginTop: 14,
+                    borderRadius: 16,
+                    paddingVertical: 14,
+                    alignItems: "center",
+                    borderWidth: 1,
+                    borderColor: "#E5E7EB",
+                    opacity: sendingResetCode || resetCooldown > 0 ? 0.7 : 1,
+                  }}
+                  onPress={handleSendResetCode}
+                  activeOpacity={0.9}
+                  disabled={sendingResetCode || resetCooldown > 0}
+                >
+                  {sendingResetCode ? (
+                    <ActivityIndicator color="#4F46E5" />
+                  ) : (
+                    <Text
+                      style={{
+                        color: "#374151",
+                        fontSize: 14,
+                        fontWeight: "700",
+                      }}
+                    >
+                      {resetCooldown > 0
+                        ? `Resend Code in ${resetCooldown}s`
+                        : "Send Reset Code"}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+
+                <View style={{ marginTop: 18 }}>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: "700",
+                      color: "#374151",
+                      marginBottom: 8,
+                    }}
+                  >
+                    Reset Code
+                  </Text>
+
+                  <TextInput
+                    style={{
+                      borderWidth: 1,
+                      borderColor: "#D1D5DB",
+                      borderRadius: 16,
+                      paddingHorizontal: 16,
+                      paddingVertical: 14,
+                      fontSize: 18,
+                      fontWeight: "700",
+                      color: "#111827",
+                      textAlign: "center",
+                      letterSpacing: 6,
+                    }}
+                    value={resetCode}
+                    onChangeText={(text) => setResetCode(text.replace(/[^0-9]/g, "").slice(0, 6))}
+                    placeholder="000000"
+                    placeholderTextColor="#9CA3AF"
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    returnKeyType="next"
+                  />
+                </View>
+
+                <View style={{ marginTop: 14 }}>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: "700",
+                      color: "#374151",
+                      marginBottom: 8,
+                    }}
+                  >
+                    New Password
+                  </Text>
+
+                  <View
+                    style={{
+                      borderWidth: 1,
+                      borderColor: "#D1D5DB",
+                      borderRadius: 16,
+                      backgroundColor: "#FFFFFF",
+                      flexDirection: "row",
+                      alignItems: "center",
+                      paddingLeft: 16,
+                      paddingRight: 8,
+                    }}
+                  >
+                    <TextInput
+                      style={{
+                        flex: 1,
+                        paddingVertical: 14,
+                        fontSize: 15,
+                        color: "#111827",
+                      }}
+                      value={newPassword}
+                      onChangeText={setNewPassword}
+                      placeholder="Enter new password"
+                      placeholderTextColor="#9CA3AF"
+                      secureTextEntry={!showNewPassword}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      textContentType="newPassword"
+                      autoComplete="password-new"
+                      returnKeyType="next"
+                    />
+
+                    <TouchableOpacity
+                      onPress={() => setShowNewPassword((v) => !v)}
+                      activeOpacity={0.8}
+                      style={{
+                        width: 40,
+                        height: 40,
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <MaterialCommunityIcons
+                        name={showNewPassword ? "eye-off-outline" : "eye-outline"}
+                        size={22}
+                        color="#6B7280"
+                      />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                <View style={{ marginTop: 14 }}>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: "700",
+                      color: "#374151",
+                      marginBottom: 8,
+                    }}
+                  >
+                    Confirm New Password
+                  </Text>
+
+                  <View
+                    style={{
+                      borderWidth: 1,
+                      borderColor: "#D1D5DB",
+                      borderRadius: 16,
+                      backgroundColor: "#FFFFFF",
+                      flexDirection: "row",
+                      alignItems: "center",
+                      paddingLeft: 16,
+                      paddingRight: 8,
+                    }}
+                  >
+                    <TextInput
+                      style={{
+                        flex: 1,
+                        paddingVertical: 14,
+                        fontSize: 15,
+                        color: "#111827",
+                      }}
+                      value={confirmNewPassword}
+                      onChangeText={setConfirmNewPassword}
+                      placeholder="Re-enter new password"
+                      placeholderTextColor="#9CA3AF"
+                      secureTextEntry={!showConfirmNewPassword}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      textContentType="newPassword"
+                      autoComplete="password-new"
+                      returnKeyType="done"
+                    />
+
+                    <TouchableOpacity
+                      onPress={() => setShowConfirmNewPassword((v) => !v)}
+                      activeOpacity={0.8}
+                      style={{
+                        width: 40,
+                        height: 40,
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <MaterialCommunityIcons
+                        name={showConfirmNewPassword ? "eye-off-outline" : "eye-outline"}
+                        size={22}
+                        color="#6B7280"
+                      />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                <TouchableOpacity
+                  style={{
+                    marginTop: 18,
+                    backgroundColor: "#4F46E5",
+                    borderRadius: 16,
+                    paddingVertical: 15,
+                    alignItems: "center",
+                    opacity: resettingPassword ? 0.7 : 1,
+                  }}
+                  onPress={handleResetPassword}
+                  activeOpacity={0.9}
+                  disabled={resettingPassword}
+                >
+                  {resettingPassword ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text
+                      style={{
+                        color: "#FFFFFF",
+                        fontSize: 15,
+                        fontWeight: "800",
+                      }}
+                    >
+                      Reset Password
+                    </Text>
+                  )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={{
+                    marginTop: 10,
+                    alignItems: "center",
+                    paddingVertical: 8,
+                  }}
+                  onPress={closeForgotPasswordModal}
+                  activeOpacity={0.8}
+                >
+                  <Text
+                    style={{
+                      color: "#6B7280",
+                      fontSize: 14,
+                      fontWeight: "600",
+                    }}
+                  >
+                    Cancel
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </Modal>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }

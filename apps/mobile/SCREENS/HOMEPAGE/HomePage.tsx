@@ -17,14 +17,15 @@ import * as Location from "expo-location"
 import MapView, { Marker, Region } from "react-native-maps"
 
 const API_BASE = "https://ezequiel-unfractious-serafina.ngrok-free.dev"
-
-const DEV_USE_MOCK_LOCATION = true
-type MockPreset = "student_union" | "housing"
-const DEV_DEFAULT_PRESET: MockPreset = "student_union"
+const NEAR_BUILDING_THRESHOLD_METERS = 60
 
 type LatLng = { latitude: number; longitude: number }
 const categories = ["Library", "Housing", "Union", "Admin West"] as const
 
+
+/* Type is type safety, not using to run logic but to check data type */
+
+/* Building type using to check data of building in HOMEPAGE */
 type Building = {
   id: string
   name: string
@@ -33,6 +34,7 @@ type Building = {
   icon: string
 }
 
+/* Response type from backend when search building, using to check data type of response and use in HOMEPAGE */
 type PlaceResult = {
   id: string
   place_name: string
@@ -42,6 +44,7 @@ type PlaceResult = {
   text?: string
 }
 
+/* Used for navigation to a building (from search or events) */
 type NavPlace = {
   id: string
   title: string
@@ -49,6 +52,7 @@ type NavPlace = {
   longitude: number
 }
 
+/* Dbenvent type is data of event taken from backend, using to check data type of event and use in HOMEPAGE */
 type DbEvent = {
   id: string
   title: string
@@ -65,6 +69,7 @@ type DbEvent = {
   }
 }
 
+/* EventCards type is data of event after mapping from DbEvent, using to check data type of event card and use in HOMEPAGE */
 type EventCards = {
   id: string
   title: string
@@ -76,6 +81,22 @@ type EventCards = {
   navPlace: NavPlace
 }
 
+/* NearestBuildingResponse type is response from backend when request nearest building, using to check data type of response and use in HOMEPAGE */
+type NearestBuildingResponse = {
+  item?: {
+    id: string
+    slug: string
+    name: string
+    aliases?: string[]
+    campus?: string
+    center: {
+      lat: number
+      lng: number
+    }
+    distanceMeters?: number
+  } | null
+}
+
 const buildingsData: Building[] = [
   { id: "fav_library", name: "Library", subtitle: "Main Campus Library", distance: "—", icon: "📚" },
   { id: "fav_union", name: "Student Union", subtitle: "Student Union", distance: "—", icon: "🍽️" },
@@ -83,19 +104,23 @@ const buildingsData: Building[] = [
   { id: "fav_gym", name: "Campus Gym", subtitle: "Fitness Center", distance: "—", icon: "🏋️‍♂️" },
 ]
 
+// Formats a number to always have 2 digits(5 → "05")
 function pad2(n: number) {
   return String(n).padStart(2, "0")
 }
 
+// Formats a Start Date object in form of "YYYY-MM-DD"
 function toYYYYMMDD(d: Date) {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
 }
 
+// Converst date data string
 function localYYYYMMDD(input: string | Date) {
   const d = typeof input === "string" ? new Date(input) : input
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
 }
 
+// Transform "2026-04-05T09:05:00Z" to "9:05 AM - 11:30 AM"
 function formatTimeLabel(startIso: string, endIso: string) {
   const s = new Date(startIso)
   const e = new Date(endIso)
@@ -112,6 +137,7 @@ function formatTimeLabel(startIso: string, endIso: string) {
   return `${fmt(s)} - ${fmt(e)}`
 }
 
+// Check if current time is between startIso and endIso
 function isLiveNow(startIso: string, endIso: string) {
   const now = Date.now()
   const s = new Date(startIso).getTime()
@@ -119,6 +145,7 @@ function isLiveNow(startIso: string, endIso: string) {
   return now >= s && now <= e
 }
 
+// Pick an emoji icon based on organization name, using simple keyword matching
 function pickIconForOrg(org?: string) {
   const o = (org ?? "").toLowerCase()
   if (o.includes("gym") || o.includes("rec")) return "🏋️‍♂️"
@@ -129,6 +156,7 @@ function pickIconForOrg(org?: string) {
   return "🎟️"
 }
 
+// Haversine formula to calculate distance in meters between two lat/lng points
 function haversineMeters(a: LatLng, b: LatLng) {
   const R = 6371000
   const toRad = (deg: number) => (deg * Math.PI) / 180
@@ -150,6 +178,7 @@ function haversineMeters(a: LatLng, b: LatLng) {
   return R * c
 }
 
+// Format distance in meters to a human-readable string with both metric and imperial units
 function formatDistance(meters: number) {
   const miles = meters / 1609.344
   if (meters < 1000) {
@@ -158,40 +187,76 @@ function formatDistance(meters: number) {
   return `${(meters / 1000).toFixed(1)}km • ${miles.toFixed(1)}mi`
 }
 
+// Calculate distance in meters between two lat/lng points using the haversine formula
+function distanceMeters(a: LatLng, b: LatLng) {
+  return haversineMeters(a, b)
+}
+
 export function HomePage() {
+  //take page navigation then navigate to jump to that page
   const navigation = useNavigation<any>()
+
+  // Get theme from ThemeProvider to use in styles and components
   const { theme } = useTheme()
+
+  // Create style object using the current theme
   const styles = createStyles(theme)
 
+  // save the category of search, default is "Library"
   const [category, setCategory] = useState<(typeof categories)[number]>("Library")
+
+  // Save the sring in search box, default is empty string
   const [query, setQuery] = useState("")
+
+  // Placeholder text for search input
   const placeholder = "Search for classes, buildings,..."
 
+  //save the place user save to chose to navigate, default is null (not chose any place)
   const [selectedPlaceForDirections, setSelectedPlaceForDirections] = useState<NavPlace | null>(null)
 
+  // save the search results from backend, default is empty array
   const [results, setResults] = useState<PlaceResult[]>([])
+
+  // see if the app is currently searching for places, default is false
   const [searching, setSearching] = useState(false)
+
+  // see if the search input is focused, default is false
   const [searchFocus, setSearchFocus] = useState(false)
+
+  // save the id of selected search result, default is null (not chose any result)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+
+  // Ref to store debounce timer for search input, so that we can clear it when needed to avoid unnecessary search requests, default is null (no timer).
   const debounceRef = useRef<any>(null)
 
-  const [useMockLocation] = useState(__DEV__ ? DEV_USE_MOCK_LOCATION : false)
-  const [mockPreset] = useState<MockPreset>(DEV_DEFAULT_PRESET)
+  // Label to show in "You are near ___" banner, default is "..." (unknown)
+  const [nearLabel, setNearLabel] = useState("...")
 
-  const [nearLabel, setNearLabel] = useState("....")
+  // Save user's current location as latitude and longitude, default is null (unknown)
   const [userLocation, setUserLocation] = useState<LatLng | null>(null)
 
+  // Flag to indicate whether to clear search input and results when returning from map, default is false (don't clear).
   const [clearOnReturn, setClearOnReturn] = useState(false)
 
+  // Save today's events loaded from backend, default is empty array (no events).
   const [todayEvents, setTodayEvents] = useState<EventCards[]>([])
+  
+  //See if we are currently loading today's events from backend, default is false (not loading).
   const [loadingToday, setLoadingToday] = useState(false)
 
+  // Save the id of building that is currently being loaded for routing, so that we can show loading state on that building card. Default is null (no building is loading).
   const [favRouting, setFavRouting] = useState<string | null>(null)
 
+  // Cache of NavPlace for favorite buildings by their id, so that we don't have to fetch from backend again when user tap the same building card. Default is empty object (no cache).
   const [favPlacesById, setFavPlacesById] = useState<Record<string, NavPlace>>({})
+
+  // Cache of distance label for favorite buildings by their id, so that we can show distance without delay. Default is empty object (no cache).
   const [favDistanceById, setFavDistanceById] = useState<Record<string, string>>({})
+
+  // Cache of loading state for favorite buildings by their id, so that we can show loading state on building cards when we are fetching NavPlace for them. Default is empty object (no cache).
   const [favLoadingById, setFavLoadingById] = useState<Record<string, boolean>>({})
 
+  // Reset all the state link to search
   const clearHomeSearch = useCallback(() => {
     setQuery("")
     setResults([])
@@ -200,6 +265,7 @@ export function HomePage() {
     setSearchFocus(false)
   }, [])
 
+  // When HP is focus back, test if we need to clear the search
   useFocusEffect(
     useCallback(() => {
       if (!clearOnReturn) return
@@ -209,6 +275,8 @@ export function HomePage() {
   )
 
   const searchPlaces = useCallback(async (text: string) => {
+  
+    // trim the search query and if it's empty, clear results and return early
     const q = text.trim()
     if (!q) {
       setResults([])
@@ -216,32 +284,49 @@ export function HomePage() {
     }
 
     try {
+      // set lodading state 
       setSearching(true)
+
+      //create URL
       const url = `${API_BASE}/api/buildings/search?q=${encodeURIComponent(q)}&limit=12`
+
+      // fetch
       const res = await fetch(url)
+
+      // if respone fail, clear results and return early
       if (!res.ok) {
         setResults([])
         return
       }
-
+      // parse response data
       const data = await res.json()
 
-      const mapped: PlaceResult[] = (data.items ?? []).map((item: any) => ({
+      // normolize the response data to an array of items
+      const rawItems = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : []
+
+      // transform raw backend data to format frontend want
+      const mapped: PlaceResult[] = rawItems.map((item: any) => ({
         id: item.id,
         place_name: item.name,
-        center: [item.center.lng, item.center.lat],
+        center: [item.center?.lng ?? item.centerLng, item.center?.lat ?? item.centerLat],
         place_type: ["building"],
         text: item.name,
       }))
 
-      setResults(mapped)
+      setResults(
+        mapped.filter(
+          (item) =>
+            typeof item.center?.[0] === "number" &&
+            typeof item.center?.[1] === "number"
+        )
+      )
     } catch {
       setResults([])
     } finally {
       setSearching(false)
     }
   }, [])
-
+// Debounce the search input so that we don't send a search request on every keystroke, but only after user stop typing for 250ms. Also only search when the search input is focused, to avoid sending search requests when we programmatically change the query.
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => {
@@ -250,13 +335,13 @@ export function HomePage() {
 
     return () => debounceRef.current && clearTimeout(debounceRef.current)
   }, [query, searchFocus, searchPlaces])
-
+// When user change the search input, update the query state, clear selected search result and place for directions, but don't clear the search results yet because we will debounce the search.
   const onChangeQuery = useCallback((t: string) => {
     setQuery(t)
     setSelectedId(null)
     setSelectedPlaceForDirections(null)
   }, [])
-
+//  Load today's events from backend, transform them to format frontend want, and save to state. Also handle loading state and error state.
   const loadTodayEvents = useCallback(async () => {
     setLoadingToday(true)
     try {
@@ -313,11 +398,11 @@ export function HomePage() {
       setLoadingToday(false)
     }
   }, [])
-
+// Load today's events when the component is first mounted
   useEffect(() => {
     loadTodayEvents()
   }, [loadTodayEvents])
-
+// When user tap an event's "Navigate There" button, navigate to map with route_to intent to that event's location, and set clearOnReturn to true so that when user come back to HP we can clear the search input and results.
   const handleNavigate = useCallback(
     (ev: EventCards) => {
       navigation.navigate("Map", {
@@ -327,7 +412,7 @@ export function HomePage() {
     },
     [navigation]
   )
-
+// When user tap "View All" on events section, try to navigate to Events screen. We will try multiple possible route names and patterns to maximize the chance of finding the correct route, and if all fail we will show an alert and log the navigation state for debugging.
   const goToEvents = useCallback(() => {
     const TAB_CANDIDATES = ["Events", "Event", "EventsTab", "EventTab"]
     const SCREEN_CANDIDATES = ["EventHome", "EventsHome", "EventPage", "EventsPage"]
@@ -369,7 +454,7 @@ export function HomePage() {
     Alert.alert("View All failed", "Không tìm thấy route Events. Mở console để xem routes thật.")
     console.log("ROOT NAV STATE:", JSON.stringify(state, null, 2))
   }, [navigation])
-
+// When user tap "Go" button after selecting a place from search results, if no place is selected show an alert, otherwise navigate to map with route_to intent to the selected place, and set clearOnReturn to true so that when user come back to HP we can clear the search input and results.
   const onPressGo = useCallback(() => {
     if (!selectedPlaceForDirections) {
       Alert.alert("Pick a destination", "Search and tap a building first, then press Go.")
@@ -382,12 +467,12 @@ export function HomePage() {
 
     setClearOnReturn(true)
   }, [navigation, selectedPlaceForDirections])
-
+// When user tap "My Location" card, navigate to map with intent to show user's location, and set clearOnReturn to true so that when user come back to HP we can clear the search input and results.
   const onPressMyLocation = useCallback(() => {
     navigation.navigate("Map", { intent: { type: "my_location" } })
     setClearOnReturn(true)
   }, [navigation])
-
+// Given a building name, fetch from backend to find the building's location and return it as a NavPlace. This is used for favorite buildings cards, because we only have the building name in the frontend, but we need latitude and longitude to navigate to that building, so we have to fetch from backend to get the location data. We will also cache the results in favPlacesById state to avoid fetching again when user tap the same building card.
   const getNavPlaceFromBuildingName = useCallback(async (name: string): Promise<NavPlace | null> => {
     try {
       const url = `${API_BASE}/api/buildings/search?q=${encodeURIComponent(name)}&limit=8`
@@ -395,7 +480,7 @@ export function HomePage() {
       if (!res.ok) return null
 
       const data = await res.json().catch(() => ({}))
-      const items = data?.items ?? []
+      const items = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : []
       if (!items.length) return null
 
       const needle = name.toLowerCase()
@@ -404,8 +489,8 @@ export function HomePage() {
         items.find((x: any) => String(x?.name ?? "").toLowerCase().includes(needle)) ??
         items[0]
 
-      const lat = pick?.center?.lat
-      const lng = pick?.center?.lng
+      const lat = pick?.center?.lat ?? pick?.centerLat
+      const lng = pick?.center?.lng ?? pick?.centerLng
       const title = String(pick?.name ?? name)
       const id = String(pick?.id ?? name)
 
@@ -415,7 +500,52 @@ export function HomePage() {
       return null
     }
   }, [])
+// Given user's current location, fetch from backend to find the nearest building and return its name to show in "You are near ___" banner. We will also check the distance between user's location and the nearest building's location, if it's within a certain threshold we will show the building name, otherwise we will return null to show "You are near ..." because we don't want to show a building name that is too far away from user's actual location. This is to avoid confusion when user is actually closer to another building but we show a different building name because of some inaccuracy in location data or building data.
+  const getNearestBuildingLabelFromData = useCallback(
+    async (coords: LatLng): Promise<string | null> => {
+      try {
+        const url =
+          `${API_BASE}/api/buildings/nearest?lat=${encodeURIComponent(String(coords.latitude))}` +
+          `&lng=${encodeURIComponent(String(coords.longitude))}`
 
+        const res = await fetch(url)
+        if (!res.ok) return null
+
+        const data: NearestBuildingResponse = await res.json().catch(
+          () => ({} as NearestBuildingResponse)
+        )
+
+        const item = data?.item
+        if (!item) return null
+
+        const center = item.center
+        if (
+          typeof center?.lat !== "number" ||
+          typeof center?.lng !== "number"
+        ) {
+          return null
+        }
+
+        const meters =
+          typeof item.distanceMeters === "number"
+            ? item.distanceMeters
+            : distanceMeters(coords, {
+                latitude: center.lat,
+                longitude: center.lng,
+              })
+
+        if (meters <= NEAR_BUILDING_THRESHOLD_METERS) {
+          return item.name
+        }
+
+        return null
+      } catch {
+        return null
+      }
+    },
+    []
+  )
+// On component mount, for each favorite building in buildingsData, if we don't have a cached NavPlace for that building in favPlacesById, we will fetch from backend to get the NavPlace and save it in favPlacesById state. We will also set loading state for each building in favLoadingById state while
   useEffect(() => {
     let cancelled = false
 
@@ -439,7 +569,7 @@ export function HomePage() {
       cancelled = true
     }
   }, [favPlacesById, getNavPlaceFromBuildingName])
-
+// Whenever user's location or favPlacesById cache changes, we will recalculate the distance from user's location to each favorite building and save the formatted distance label in favDistanceById state, so that we can show the distance on each building card without delay. If we don't have user's location or the building's NavPlace, we will skip calculating distance for that building.
   useEffect(() => {
     if (!userLocation) return
 
@@ -459,7 +589,7 @@ export function HomePage() {
 
     setFavDistanceById(next)
   }, [userLocation, favPlacesById])
-
+// When user tap a favorite building card, we will first set favRouting state to that building's id to show loading state on that card, then we will try to get the NavPlace for that building from cache or fetch from backend if not in cache, then navigate to map with route_to intent to that place, and set clearOnReturn to true so that when user come back to HP we can clear the search input and results. If we fail to get the NavPlace for that building, we will show an alert.
   const onPressFavoriteBuilding = useCallback(
     async (b: Building) => {
       setFavRouting(b.id)
@@ -481,57 +611,16 @@ export function HomePage() {
     },
     [favPlacesById, getNavPlaceFromBuildingName, navigation]
   )
-
-  const getMockLocationFromBackend = useCallback(
-    async (preset: MockPreset): Promise<{ coords: LatLng; label: string } | null> => {
-      try {
-        const q = preset === "student_union" ? "student union" : "housing"
-        const url = `${API_BASE}/api/buildings/search?q=${encodeURIComponent(q)}&limit=6`
-        const res = await fetch(url)
-        if (!res.ok) return null
-
-        const data = await res.json()
-        const items = data.items ?? []
-        if (!items.length) return null
-
-        const pick =
-          items.find((x: any) => {
-            const name = String(x?.name ?? "").toLowerCase()
-            return preset === "student_union"
-              ? name.includes("student union") || name.includes("student center")
-              : name.includes("housing") || name.includes("residence") || name.includes("dorm")
-          }) ?? items[0]
-
-        const lat = pick?.center?.lat
-        const lng = pick?.center?.lng
-        const name = String(pick?.name ?? "Campus")
-
-        if (typeof lat !== "number" || typeof lng !== "number") return null
-        return { coords: { latitude: lat, longitude: lng }, label: name }
-      } catch {
-        return null
-      }
-    },
-    []
-  )
-
+// On component mount, we will request user's permission to access location and try to get user's current location. If we get the location successfully, we will save it in userLocation state and also fetch from backend to get the nearest building label to show in "You are near ___" banner. If we fail to get location or nearest building, we will just show "You are near ..." in the banner.
   useEffect(() => {
     let cancelled = false
 
     ;(async () => {
       try {
-        if (__DEV__ && useMockLocation) {
-          const mock = await getMockLocationFromBackend(mockPreset)
-          if (mock && !cancelled) {
-            setUserLocation(mock.coords)
-            setNearLabel(mock.label)
-            return
-          }
-        }
-
         const { status } = await Location.requestForegroundPermissionsAsync()
+
         if (status !== "granted") {
-          if (!cancelled) setNearLabel("Location unavailable")
+          if (!cancelled) setNearLabel("...")
           return
         }
 
@@ -541,23 +630,28 @@ export function HomePage() {
 
         if (cancelled) return
 
-        const coords = { latitude: loc.coords.latitude, longitude: loc.coords.longitude }
+        const coords = {
+          latitude: loc.coords.latitude,
+          longitude: loc.coords.longitude,
+        }
+
         setUserLocation(coords)
 
-        const rev = await Location.reverseGeocodeAsync(coords)
-        const p = rev?.[0]
-        const label = p?.name || p?.street || p?.district || p?.city || p?.region || "Nearby"
-        setNearLabel(label)
+        const nearestLabel = await getNearestBuildingLabelFromData(coords)
+
+        if (!cancelled) {
+          setNearLabel(nearestLabel ?? "...")
+        }
       } catch {
-        if (!cancelled) setNearLabel("Location unavailable")
+        if (!cancelled) setNearLabel("...")
       }
     })()
 
     return () => {
       cancelled = true
     }
-  }, [getMockLocationFromBackend, mockPreset, useMockLocation])
-
+  }, [getNearestBuildingLabelFromData])
+// Calculate the region to show in the mini map on "My Location" card. If we have user's location, we will center the map on user's location, otherwise if we have a selected place for directions, we will center the map on that place, otherwise we will return undefined to show a fallback UI in the mini map.
   const miniMapRegion: Region | undefined = userLocation
     ? {
         latitude: userLocation.latitude,
@@ -575,6 +669,7 @@ export function HomePage() {
       : undefined
 
   return (
+    // The main container of the homepage, using SafeAreaView to avoid notch and status bar, and setting background color from theme. We also use ScrollView to make the content scrollable when it exceeds the screen height, and hide the vertical scroll indicator for cleaner look.
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]} edges={["top"]}>
       <ScrollView
         showsVerticalScrollIndicator={false}

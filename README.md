@@ -17,3 +17,4 @@ This is a team project built with Expo (React Native) and a Node.js backend.
 cd apps/mobile
 npm install
 npx expo start
+# CSUB-MAP
